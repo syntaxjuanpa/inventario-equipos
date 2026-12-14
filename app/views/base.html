@@ -1,0 +1,52 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Inventario EC{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <a href="{% url 'web:equipos_lista' %}" class="topbar-brand">Inventario EC</a>
+    <div class="topbar-right">
+      <div class="topbar-meta">
+        <span>Mesa de Servicio</span>
+        <span class="topbar-sep">|</span>
+        <span>Panel Administrativo</span>
+      </div>
+      <span>Usuario en sesión</span>
+      <a href="{% url 'web:equipos_lista' %}" class="btn-primary">Log Out</a>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <nav class="sidebar-nav" aria-label="Menú principal">
+        <a href="{% url 'web:equipos_lista' %}" class="sidebar-link {% if nav_activa == 'equipos' %}active{% endif %}">
+          Equipos
+        </a>
+        <a href="{% url 'web:empleados_lista' %}" class="sidebar-link {% if nav_activa == 'empleados' %}active{% endif %}">
+          Empleados
+        </a>
+        <a href="{% url 'web:asignaciones_lista' %}" class="sidebar-link {% if nav_activa == 'asignaciones' %}active{% endif %}">
+          Asignaciones
+        </a>
+        <a href="{% url 'web:mantenimientos_lista' %}" class="sidebar-link {% if nav_activa == 'mantenimiento' %}active{% endif %}">
+          Mantenimiento
+        </a>
+        <a href="{% url 'web:historial_lista' %}" class="sidebar-link {% if nav_activa == 'historial' %}active{% endif %}">
+          Historial
+        </a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}Inventario de equipos · Inventario EC{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Inventario de equipos</h1>
+      <p class="page-subtitle">Consulta, filtra y gestiona todos los activos en un solo lugar.</p>
+    </div>
+    <button type="button" class="btn-primary" id="btn-abrir-modal">+ Registrar equipo</button>
+  </div>
+
+  <section class="filter-card">
+    <form method="get" action="{% url 'web:equipos_lista' %}" id="filtros-form">
+      <div class="filter-grid">
+        <div class="field-group">
+          <label class="field-label" for="filtro-marca">Marca</label>
+          <select class="field-control js-auto-submit" id="filtro-marca" name="marca">
+            <option value="">Seleccionar marca</option>
+            {% for m in marcas %}
+              <option value="{{ m }}" {% if filtros.marca|lower == m|lower %}selected{% endif %}>{{ m }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="filtro-codigo">Código</label>
+          <input
+            class="field-control"
+            type="text"
+            id="filtro-codigo"
+            name="codigo"
+            placeholder="Buscar por código..."
+            value="{{ filtros.codigo }}"
+          >
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="filtro-referencia">Referencia</label>
+          <input
+            class="field-control"
+            type="text"
+            id="filtro-referencia"
+            name="referencia"
+            placeholder="Buscar por referencia o modelo..."
+            value="{{ filtros.referencia }}"
+          >
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="filtro-empleado">Empleado asignado</label>
+          <input
+            class="field-control"
+            type="text"
+            id="filtro-empleado"
+            name="empleado"
+            placeholder="Buscar por empleado o nombre..."
+            value="{{ filtros.empleado }}"
+          >
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="filtro-estado">Estado</label>
+          <select class="field-control js-auto-submit" id="filtro-estado" name="estado">
+            <option value="">Todas</option>
+            {% for valor, etiqueta in estados %}
+              <option value="{{ valor }}" {% if filtros.estado == valor %}selected{% endif %}>{{ etiqueta }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="filtro-tipo">Tipo</label>
+          <select class="field-control js-auto-submit" id="filtro-tipo" name="tipo_equipo_id">
+            <option value="">Todos</option>
+            {% for t in tipos %}
+              <option value="{{ t.id }}" {% if filtros.tipo_equipo_id == t.id %}selected{% endif %}>{{ t.nombre }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="filtro-ubicacion">Ubicación</label>
+          <select class="field-control js-auto-submit" id="filtro-ubicacion" name="ubicacion_id">
+            <option value="">Todas</option>
+            {% for u in ubicaciones %}
+              <option value="{{ u.id }}" {% if filtros.ubicacion_id == u.id %}selected{% endif %}>{{ u.nombre }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="filter-actions">
+          {% if hay_filtros %}
+            <button type="submit" class="btn-secondary">Filtrar</button>
+            <a href="{% url 'web:equipos_lista' %}" class="link-limpiar">Limpiar</a>
+          {% endif %}
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <section class="table-card">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Código</th>
+          <th>Marca</th>
+          <th>Modelo</th>
+          <th>RAM</th>
+          <th>Disco</th>
+          <th>Procesador</th>
+          <th>Asignado a</th>
+          <th>Año adquisición</th>
+          <th>Estado</th>
+          <th>Acción</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for eq in page_obj %}
+          <tr>
+            <td class="col-codigo">{{ eq.codigo_activo }}</td>
+            <td>{{ eq.marca|default:"—" }}</td>
+            <td>{{ eq.modelo|default:"—" }}</td>
+            <td>{{ eq.ram|default:"—" }}</td>
+            <td>{{ eq.disco|default:"—" }}</td>
+            <td>{{ eq.procesador|default:"—" }}</td>
+            <td>{{ eq.empleado_asignado|default:"—" }}</td>
+            <td>{% if eq.fecha_adquisicion %}{{ eq.fecha_adquisicion|date:"Y" }}{% else %}—{% endif %}</td>
+            <td>
+              <span class="badge badge-{{ eq.estado }}">{{ eq.get_estado_display }}</span>
+            </td>
+            <td>
+              <a href="{% url 'web:equipo_detalle' eq.id %}" class="btn-ver">Ver</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="10" class="empty-row">No se encontraron equipos registrados con estos filtros.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <div class="table-footer">
+    <div>
+      {% if paginator.count > 0 %}
+        Mostrando {{ page_obj.start_index }}-{{ page_obj.end_index }} de {{ paginator.count }} equipos · Página {{ page_obj.number }}
+      {% else %}
+        Mostrando 0 de 0 equipos · Página 1
+      {% endif %}
+    </div>
+
+    {% if paginator.num_pages > 1 %}
+      <div class="pagination-controls">
+        {% if page_obj.has_previous %}
+          <a class="page-btn" href="?{% if query_filtros %}{{ query_filtros }}&{% endif %}pagina={{ page_obj.previous_page_number }}">Anterior</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <a class="page-btn" href="?{% if query_filtros %}{{ query_filtros }}&{% endif %}pagina={{ page_obj.next_page_number }}">Siguiente</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  <dialog class="modal" id="modal-registrar-equipo">
+    <form method="post" action="{% url 'web:equipos_lista' %}">
+      {% csrf_token %}
+      <div class="modal-header">
+        <h2 class="modal-title">Registrar equipo</h2>
+        <button type="button" class="modal-close" id="btn-cerrar-modal" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        {% if error_registro %}
+          <div class="alert-error">{{ error_registro }}</div>
+        {% endif %}
+
+        <div class="modal-grid">
+          {% for field in form_registro %}
+            <div class="field-group">
+              <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}
+                <div class="field-error">{{ field.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="btn-cancelar-modal">Cancelar</button>
+        <button type="submit" class="btn-primary">Guardar equipo</button>
+      </div>
+    </form>
+  </dialog>
+{% endblock %}
+
+{% block extra_js %}
+  <script>
+    (function () {
+      const form = document.getElementById("filtros-form");
+      document.querySelectorAll(".js-auto-submit").forEach(function (select) {
+        select.addEventListener("change", function () {
+          form.submit();
+        });
+      });
+
+      const modal = document.getElementById("modal-registrar-equipo");
+      const btnAbrir = document.getElementById("btn-abrir-modal");
+      const btnCerrar = document.getElementById("btn-cerrar-modal");
+      const btnCancelar = document.getElementById("btn-cancelar-modal");
+
+      btnAbrir.addEventListener("click", function () {
+        modal.showModal();
+      });
+      btnCerrar.addEventListener("click", function () {
+        modal.close();
+      });
+      btnCancelar.addEventListener("click", function () {
+        modal.close();
+      });
+
+      {% if abrir_modal %}
+        modal.showModal();
+      {% endif %}
+    })();
+  </script>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}{{ equipo.codigo_activo }} · Inventario EC{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">{{ equipo.codigo_activo }} · {{ equipo.marca|default:"" }} {{ equipo.modelo|default:"" }}</h1>
+      <p class="page-subtitle">Detalle técnico, asignación actual e historial del activo.</p>
+    </div>
+    <a href="{% url 'web:equipos_lista' %}" class="btn-secondary">&larr; Volver a equipos</a>
+  </div>
+
+  <section class="filter-card">
+    <div class="detail-grid">
+      <div>
+        <div class="detail-item-label">Serial</div>
+        <div class="detail-item-value">{{ equipo.serial }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Tipo de equipo</div>
+        <div class="detail-item-value">{{ equipo.tipo_equipo.nombre|default:"—" }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Ubicación</div>
+        <div class="detail-item-value">{{ equipo.ubicacion.nombre|default:"—" }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Procesador</div>
+        <div class="detail-item-value">{{ equipo.procesador|default:"—" }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">RAM</div>
+        <div class="detail-item-value">{{ equipo.ram|default:"—" }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Disco</div>
+        <div class="detail-item-value">{{ equipo.disco|default:"—" }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Fecha de adquisición</div>
+        <div class="detail-item-value">{% if equipo.fecha_adquisicion %}{{ equipo.fecha_adquisicion|date:"Y-m-d" }}{% else %}—{% endif %}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Valor</div>
+        <div class="detail-item-value">{% if equipo.valor is not None %}${{ equipo.valor }}{% else %}—{% endif %}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Estado</div>
+        <div class="detail-item-value">
+          <span class="badge badge-{{ equipo.estado }}">{{ equipo.get_estado_display }}</span>
+        </div>
+      </div>
+      <div>
+        <div class="detail-item-label">Asignado actualmente a</div>
+        <div class="detail-item-value">
+          {% if asignacion_activa %}
+            {{ asignacion_activa.empleado.nombre_completo|default:asignacion_activa.empleado.correo }}
+            (desde {{ asignacion_activa.fecha_asignacion|date:"Y-m-d" }})
+          {% else %}
+            —
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <h2 class="section-heading">Historial de movimientos</h2>
+  <section class="table-card">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Tipo de movimiento</th>
+          <th>Estado anterior</th>
+          <th>Estado nuevo</th>
+          <th>Usuario</th>
+          <th>Observaciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for mov in movimientos %}
+          <tr>
+            <td>{{ mov.fecha|date:"Y-m-d H:i" }}</td>
+            <td>{{ mov.get_tipo_movimiento_display }}</td>
+            <td>{{ mov.estado_anterior|default:"—" }}</td>
+            <td>{{ mov.estado_nuevo|default:"—" }}</td>
+            <td>{{ mov.usuario.nombre_completo|default:"Sistema" }}</td>
+            <td>{{ mov.observaciones|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" class="empty-row">No hay movimientos registrados para este equipo.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endblock %}
