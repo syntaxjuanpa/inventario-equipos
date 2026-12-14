@@ -1,0 +1,103 @@
+{% extends "inventario/base.html" %}
+
+{% block title %}{{ titulo }} · Inventario EC{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">{{ titulo }}</h1>
+      <p class="page-subtitle">{{ subtitulo }}</p>
+    </div>
+  </div>
+
+  <section class="table-card">
+    <table class="data-table">
+      <thead>
+        <tr>
+          {% for col in columnas %}
+            <th>{{ col }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% if seccion == "empleados" %}
+          {% for item in page_obj %}
+            <tr>
+              <td>{{ item.nombre_completo|default:"—" }}</td>
+              <td>{{ item.correo }}</td>
+              <td>{{ item.area.nombre|default:"—" }}</td>
+              <td>{{ item.get_rol_display }}</td>
+              <td>
+                <span class="badge {% if item.activo %}badge-activo{% else %}badge-inactivo{% endif %}">
+                  {% if item.activo %}Activo{% else %}Inactivo{% endif %}
+                </span>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="empty-row">No hay empleados registrados.</td></tr>
+          {% endfor %}
+        {% elif seccion == "asignaciones" %}
+          {% for item in page_obj %}
+            <tr>
+              <td class="col-codigo">{{ item.equipo.codigo_activo }}</td>
+              <td>{{ item.equipo.marca|default:"" }} {{ item.equipo.modelo|default:"" }}</td>
+              <td>{{ item.empleado.nombre_completo|default:item.empleado.correo }}</td>
+              <td>{{ item.asignado_por.nombre_completo|default:item.asignado_por.correo }}</td>
+              <td>{{ item.fecha_asignacion|date:"Y-m-d" }}</td>
+              <td>{% if item.fecha_devolucion %}{{ item.fecha_devolucion|date:"Y-m-d" }}{% else %}Activa{% endif %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="empty-row">No hay asignaciones registradas.</td></tr>
+          {% endfor %}
+        {% elif seccion == "mantenimiento" %}
+          {% for item in page_obj %}
+            <tr>
+              <td class="col-codigo">{{ item.equipo.codigo_activo }}</td>
+              <td>{{ item.equipo.marca|default:"" }} {{ item.equipo.modelo|default:"" }}</td>
+              <td>{{ item.descripcion_falla|default:"—" }}</td>
+              <td>{% if item.fecha_inicio %}{{ item.fecha_inicio|date:"Y-m-d" }}{% else %}—{% endif %}</td>
+              <td>{% if item.fecha_fin %}{{ item.fecha_fin|date:"Y-m-d" }}{% else %}En curso{% endif %}</td>
+              <td>{% if item.costo is not None %}${{ item.costo }}{% else %}—{% endif %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="empty-row">No hay mantenimientos registrados.</td></tr>
+          {% endfor %}
+        {% elif seccion == "historial" %}
+          {% for item in page_obj %}
+            <tr>
+              <td>{{ item.fecha|date:"Y-m-d H:i" }}</td>
+              <td class="col-codigo">{{ item.equipo.codigo_activo }}</td>
+              <td>{{ item.get_tipo_movimiento_display }}</td>
+              <td>{{ item.estado_anterior|default:"—" }} &rarr; {{ item.estado_nuevo|default:"—" }}</td>
+              <td>{{ item.usuario.nombre_completo|default:"Sistema" }}</td>
+              <td>{{ item.observaciones|default:"—" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="empty-row">No hay movimientos registrados.</td></tr>
+          {% endfor %}
+        {% endif %}
+      </tbody>
+    </table>
+  </section>
+
+  <div class="table-footer">
+    <div>
+      {% if paginator.count > 0 %}
+        Mostrando {{ page_obj.start_index }}-{{ page_obj.end_index }} de {{ paginator.count }} registros · Página {{ page_obj.number }}
+      {% else %}
+        Mostrando 0 de 0 registros · Página 1
+      {% endif %}
+    </div>
+
+    {% if paginator.num_pages > 1 %}
+      <div class="pagination-controls">
+        {% if page_obj.has_previous %}
+          <a class="page-btn" href="?{% if query_filtros %}{{ query_filtros }}&{% endif %}pagina={{ page_obj.previous_page_number }}">Anterior</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <a class="page-btn" href="?{% if query_filtros %}{{ query_filtros }}&{% endif %}pagina={{ page_obj.next_page_number }}">Siguiente</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

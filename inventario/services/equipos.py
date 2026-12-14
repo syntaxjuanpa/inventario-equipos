@@ -13,6 +13,15 @@ def listar_equipos(filtros):
     qs = (Equipo.objects.select_related("tipo_equipo", "ubicacion")
           .annotate(empleado_asignado=Subquery(activa.values("empleado__nombre_completo")[:1]))
           .order_by("id"))
+    if filtros.get("marca"):
+        qs = qs.filter(marca__iexact=filtros["marca"])
+    if filtros.get("codigo"):
+        qs = qs.filter(codigo_activo__icontains=filtros["codigo"].strip())
+    if filtros.get("referencia"):
+        ref = filtros["referencia"].strip()
+        qs = qs.filter(Q(modelo__icontains=ref) | Q(serial__icontains=ref))
+    if filtros.get("empleado"):
+        qs = qs.filter(empleado_asignado__icontains=filtros["empleado"].strip())
     if filtros.get("estado"):
         qs = qs.filter(estado=filtros["estado"])
     if filtros.get("tipo_equipo_id"):
@@ -32,13 +41,14 @@ def obtener_equipo(pk):
         raise NotFound("Equipo no encontrado.")
 
 
-def crear_equipo(datos, usuario):
+def crear_equipo(datos, usuario=None):
     try:
         with transaction.atomic():
             equipo = Equipo.objects.create(**datos)  # estado inicial: disponible
             Movimiento.objects.create(
                 equipo=equipo, tipo_movimiento=TipoMovimiento.ALTA,
-                estado_nuevo=EstadoEquipo.DISPONIBLE, usuario_id=usuario.id,
+                estado_nuevo=EstadoEquipo.DISPONIBLE,
+                usuario_id=usuario.id if usuario else None,
                 observaciones="Registro inicial del equipo",
             )
     except IntegrityError:
