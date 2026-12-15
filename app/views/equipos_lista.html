@@ -128,7 +128,7 @@
             <td>{{ eq.empleado_asignado|default:"—" }}</td>
             <td>{% if eq.fecha_adquisicion %}{{ eq.fecha_adquisicion|date:"Y" }}{% else %}—{% endif %}</td>
             <td>
-              <span class="badge badge-{{ eq.estado }}">{{ eq.get_estado_display }}</span>
+              <span class="badge badge-{{ eq.estado }}">{{ eq.estado_etiqueta }}</span>
             </td>
             <td>
               <a href="{% url 'web:equipo_detalle' eq.id %}" class="btn-ver">Ver</a>

@@ -6,7 +6,7 @@ from rest_framework.exceptions import NotFound
 
 from app.core.exceptions import Conflicto
 
-from ._comun import bloquear_equipo, cambiar_estado
+from ._comun import bloquear_equipo, cambiar_estado, estado_en_uso_bd
 from .catalogos import EstadoEquipo, TipoMovimiento
 from .equipo import Equipo
 from .usuario import PerfilUsuario
@@ -73,7 +73,7 @@ def asignar_equipo(equipo_id, empleado_id, fecha, observaciones, usuario):
             equipo=equipo, empleado=empleado, asignado_por_id=usuario.id,
             fecha_asignacion=fecha or timezone.localdate(), observaciones=observaciones,
         )
-        mov = cambiar_estado(equipo, EstadoEquipo.EN_USO, TipoMovimiento.ASIGNACION,
+        mov = cambiar_estado(equipo, estado_en_uso_bd(), TipoMovimiento.ASIGNACION,
                              usuario.id, observaciones)
     return asignacion, equipo, mov
 

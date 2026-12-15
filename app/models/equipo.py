@@ -29,6 +29,12 @@ class Equipo(models.Model):
         managed = False
         db_table = "equipo"
 
+    @property
+    def estado_etiqueta(self):
+        if self.estado == "asignado":
+            return "En uso"
+        return self.get_estado_display()
+
 
 def listar_equipos(filtros):
     from .movimiento import Asignacion
@@ -47,7 +53,11 @@ def listar_equipos(filtros):
     if filtros.get("empleado"):
         qs = qs.filter(empleado_asignado__icontains=filtros["empleado"].strip())
     if filtros.get("estado"):
-        qs = qs.filter(estado=filtros["estado"])
+        estado_filtro = filtros["estado"]
+        if estado_filtro == EstadoEquipo.EN_USO:
+            from ._comun import estado_en_uso_bd
+            estado_filtro = estado_en_uso_bd()
+        qs = qs.filter(estado=estado_filtro)
     if filtros.get("tipo_equipo_id"):
         qs = qs.filter(tipo_equipo_id=filtros["tipo_equipo_id"])
     if filtros.get("ubicacion_id"):
@@ -97,7 +107,7 @@ def dar_de_baja(pk, motivo, observaciones, usuario):
 
     with transaction.atomic():
         equipo = bloquear_equipo(pk)
-        if equipo.estado == EstadoEquipo.EN_USO:
+        if equipo.estado in (EstadoEquipo.EN_USO, "asignado"):
             raise Conflicto("El equipo esta en uso: registra primero la devolucion.")
         if equipo.estado in (EstadoEquipo.DADO_DE_BAJA, EstadoEquipo.DONADO):
             raise Conflicto("El equipo ya fue dado de baja o donado.")

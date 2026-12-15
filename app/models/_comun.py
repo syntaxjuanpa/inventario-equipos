@@ -1,5 +1,36 @@
 from rest_framework.exceptions import NotFound
 
+_estado_en_uso_cache = None
+
+
+def estado_en_uso_bd():
+    """Devuelve 'en_uso' o 'asignado' según el enum estado_equipo vigente en PostgreSQL."""
+    global _estado_en_uso_cache
+    if _estado_en_uso_cache is not None:
+        return _estado_en_uso_cache
+
+    from django.db import connection
+    from .catalogos import EstadoEquipo
+
+    try:
+        with connection.cursor() as cur:
+            cur.execute(
+                """
+                SELECT e.enumlabel
+                FROM pg_type t
+                JOIN pg_enum e ON t.oid = e.enumtypid
+                WHERE t.typname = 'estado_equipo'
+                  AND e.enumlabel IN ('en_uso', 'asignado')
+                """
+            )
+            labels = {row[0] for row in cur.fetchall()}
+            _estado_en_uso_cache = (
+                EstadoEquipo.EN_USO if EstadoEquipo.EN_USO in labels else "asignado"
+            )
+    except Exception:
+        _estado_en_uso_cache = EstadoEquipo.EN_USO
+    return _estado_en_uso_cache
+
 
 def bloquear_equipo(pk):
     """SELECT ... FOR UPDATE: nadie mas modifica el equipo hasta terminar la transaccion."""

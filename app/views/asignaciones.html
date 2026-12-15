@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block title %}Asignaciones · Inventario EC{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Asignar equipo a empleado</h1>
+      <p class="page-subtitle">Registra la entrega de un equipo disponible.</p>
+    </div>
+  </div>
+
+  {% if error_asignacion %}
+    <div class="alert-error" role="alert">{{ error_asignacion }}</div>
+  {% endif %}
+
+  {% if asignacion_exitosa %}
+    <div class="alert-success" role="status">Equipo asignado correctamente.</div>
+  {% endif %}
+
+  <form method="post" action="{% url 'web:asignaciones_lista' %}" id="form-asignacion">
+    {% csrf_token %}
+
+    <div class="assign-grid">
+      <section class="assign-card">
+        <h2 class="assign-card-title">1. Equipo</h2>
+        <div class="field-group">
+          <label class="field-label" for="select-equipo">Equipos disponibles</label>
+          <select class="field-control" id="select-equipo" name="equipo_id" {% if not equipos_data %}disabled{% endif %} required>
+            {% for eq in equipos_data %}
+              <option value="{{ eq.id }}" {% if equipo_actual and eq.id == equipo_actual.id %}selected{% endif %}>
+                {{ eq.etiqueta }}
+              </option>
+            {% empty %}
+              <option value="">No hay equipos disponibles</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="summary-box" id="equipo-resumen">
+          <div class="summary-row">
+            <span class="summary-label">Tipo</span>
+            <span class="summary-value" id="eq-tipo">{{ equipo_actual.tipo|default:"—" }}</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">Marca y modelo</span>
+            <span class="summary-value" id="eq-marca-modelo">{{ equipo_actual.marca_modelo|default:"—" }}</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">Código inventario</span>
+            <span class="summary-value" id="eq-codigo">{{ equipo_actual.codigo|default:"—" }}</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">Procesador</span>
+            <span class="summary-value" id="eq-procesador">{{ equipo_actual.procesador|default:"—" }}</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">RAM</span>
+            <span class="summary-value" id="eq-ram">{{ equipo_actual.ram|default:"—" }}</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">Disco</span>
+            <span class="summary-value" id="eq-disco">{{ equipo_actual.disco|default:"—" }}</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">Estado</span>
+            <span class="summary-value">
+              {% if equipo_actual %}
+                <span class="badge badge-{{ equipo_actual.estado_slug }}" id="eq-estado">{{ equipo_actual.estado }}</span>
+              {% else %}
+                <span class="badge badge-dado_de_baja" id="eq-estado">Sin disponibilidad</span>
+              {% endif %}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section class="assign-card">
+        <h2 class="assign-card-title">2. Empleado</h2>
+        <div class="field-group">
+          <label class="field-label" for="select-empleado">Empleado activo</label>
+          <select class="field-control" id="select-empleado" name="empleado_id" {% if not empleados_data %}disabled{% endif %} required>
+            {% for emp in empleados_data %}
+              <option value="{{ emp.id }}" {% if empleado_actual and emp.id == empleado_actual.id %}selected{% endif %}>
+                {{ emp.nombre }}
+              </option>
+            {% empty %}
+              <option value="">No hay empleados activos</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="summary-box" id="empleado-resumen">
+          <div class="summary-row">
+            <span class="summary-label">Nombre completo</span>
+            <span class="summary-value" id="emp-nombre">{{ empleado_actual.nombre|default:"—" }}</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">Área</span>
+            <span class="summary-value" id="emp-area">{{ empleado_actual.area|default:"—" }}</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">Correo</span>
+            <span class="summary-value" id="emp-correo">{{ empleado_actual.correo|default:"—" }}</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="assign-card assign-meta-card">
+      <div class="assign-meta-grid">
+        <div class="field-group">
+          <label class="field-label" for="fecha-asignacion">Fecha de asignación</label>
+          <input
+            class="field-control"
+            type="date"
+            id="fecha-asignacion"
+            name="fecha_asignacion"
+            value="{{ fecha_valor }}"
+            required
+          >
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="responsable-registro">Responsable del registro</label>
+          <input
+            class="field-control field-readonly"
+            type="text"
+            id="responsable-registro"
+            value="{{ responsable_etiqueta }}"
+            readonly
+          >
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="observaciones-asignacion">Observaciones</label>
+          <input
+            class="field-control"
+            type="text"
+            id="observaciones-asignacion"
+            name="observaciones"
+            value="{{ observaciones_valor }}"
+            placeholder="Estado físico, accesorios..."
+          >
+        </div>
+      </div>
+    </section>
+
+    <div class="assign-actions">
+      <a href="{% url 'web:asignaciones_lista' %}" class="btn-secondary">Cancelar</a>
+      <button
+        type="submit"
+        class="btn-primary"
+        {% if not equipos_data or not empleados_data %}disabled{% endif %}
+      >
+        Confirmar asignación
+      </button>
+    </div>
+  </form>
+
+  <section class="table-card">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Equipo</th>
+          <th>Movimiento</th>
+          <th>Empleado</th>
+          <th>Registrado por</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in page_obj %}
+          <tr>
+            <td>{{ row.fecha|date:"d/m/Y" }}</td>
+            <td class="col-codigo">{{ row.codigo_equipo }}</td>
+            <td>{{ row.movimiento }}</td>
+            <td>{{ row.empleado }}</td>
+            <td>{{ row.registrado_por }}</td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="5" class="empty-row">No hay movimientos de asignación registrados.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  {% if paginator.num_pages > 1 %}
+    <div class="table-footer">
+      <div>
+        Mostrando {{ page_obj.start_index }}-{{ page_obj.end_index }} de {{ paginator.count }} registros · Página {{ page_obj.number }}
+      </div>
+      <div class="pagination-controls">
+        {% if page_obj.has_previous %}
+          <a class="page-btn" href="?{% if query_filtros %}{{ query_filtros }}&{% endif %}pagina={{ page_obj.previous_page_number }}">Anterior</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <a class="page-btn" href="?{% if query_filtros %}{{ query_filtros }}&{% endif %}pagina={{ page_obj.next_page_number }}">Siguiente</a>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  {{ equipos_data|json_script:"equipos-disponibles-json" }}
+  {{ empleados_data|json_script:"empleados-activos-json" }}
+{% endblock %}
+
+{% block extra_js %}
+  <script>
+    (function () {
+      const equiposNode = document.getElementById("equipos-disponibles-json");
+      const empleadosNode = document.getElementById("empleados-activos-json");
+      const equipos = equiposNode ? JSON.parse(equiposNode.textContent) : [];
+      const empleados = empleadosNode ? JSON.parse(empleadosNode.textContent) : [];
+
+      const selectEquipo = document.getElementById("select-equipo");
+      const selectEmpleado = document.getElementById("select-empleado");
+
+      const eqMap = Object.fromEntries(equipos.map(function (item) {
+        return [String(item.id), item];
+      }));
+      const empMap = Object.fromEntries(empleados.map(function (item) {
+        return [String(item.id), item];
+      }));
+
+      if (selectEquipo) {
+        selectEquipo.addEventListener("change", function () {
+          const eq = eqMap[this.value];
+          if (!eq) return;
+          document.getElementById("eq-tipo").textContent = eq.tipo;
+          document.getElementById("eq-marca-modelo").textContent = eq.marca_modelo;
+          document.getElementById("eq-codigo").textContent = eq.codigo;
+          document.getElementById("eq-procesador").textContent = eq.procesador;
+          document.getElementById("eq-ram").textContent = eq.ram;
+          document.getElementById("eq-disco").textContent = eq.disco;
+          const badge = document.getElementById("eq-estado");
+          badge.textContent = eq.estado;
+          badge.className = "badge badge-" + eq.estado_slug;
+        });
+      }
+
+      if (selectEmpleado) {
+        selectEmpleado.addEventListener("change", function () {
+          const emp = empMap[this.value];
+          if (!emp) return;
+          document.getElementById("emp-nombre").textContent = emp.nombre;
+          document.getElementById("emp-area").textContent = emp.area;
+          document.getElementById("emp-correo").textContent = emp.correo;
+        });
+      }
+    })();
+  </script>
+{% endblock %}

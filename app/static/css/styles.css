@@ -294,7 +294,8 @@ body {
   white-space: nowrap;
 }
 
-.badge-en_uso {
+.badge-en_uso,
+.badge-asignado {
   background-color: #dbeafe;
   color: #2563eb;
 }
@@ -440,6 +441,16 @@ dialog.modal::backdrop {
   margin-bottom: 14px;
 }
 
+.alert-success {
+  background-color: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  margin-bottom: 14px;
+}
+
 .field-error {
   color: #b91c1c;
   font-size: 12px;
@@ -471,9 +482,90 @@ dialog.modal::backdrop {
   font-weight: 700;
 }
 
+/* Asignaciones */
+.assign-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+.assign-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 20px 22px;
+  box-shadow: 0 1px 2px rgba(20, 22, 38, 0.03);
+}
+
+.assign-card-title {
+  margin: 0 0 14px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.summary-box {
+  margin-top: 14px;
+  background-color: #f2f3f8;
+  border-radius: 7px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.summary-row {
+  display: grid;
+  grid-template-columns: 155px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+}
+
+.summary-label {
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.summary-value {
+  color: #2c2f42;
+  word-break: break-word;
+}
+
+.assign-meta-card {
+  margin-top: 18px;
+}
+
+.assign-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.field-readonly {
+  background-color: #fafbfe;
+  color: var(--text-main);
+  cursor: default;
+}
+
+.assign-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin: 18px 0 22px;
+}
+
+.btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 @media (max-width: 1024px) {
   .filter-grid,
-  .detail-grid {
+  .detail-grid,
+  .assign-grid,
+  .assign-meta-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -512,7 +604,14 @@ dialog.modal::backdrop {
 
   .filter-grid,
   .modal-grid,
-  .detail-grid {
+  .detail-grid,
+  .assign-grid,
+  .assign-meta-grid {
     grid-template-columns: 1fr;
+  }
+
+  .summary-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
   }
 }
